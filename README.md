@@ -1,5 +1,7 @@
 # web-capture: responsive screenshots and accessibility checks with Playwright
 
+[![CI](https://github.com/AndiF1208/web-capture/actions/workflows/ci.yml/badge.svg)](https://github.com/AndiF1208/web-capture/actions/workflows/ci.yml)
+
 **web-capture** is a small Node.js command-line tool that opens each page of a website, or of a local static build, in headless Chromium using [Playwright](https://playwright.dev). It captures full-page screenshots at **phone width (390×844)** and **desktop width (1280×800)**, each in **light and dark mode**. It also writes a JSON report for every capture with the HTTP status, the page title, **[axe-core](https://github.com/dequelabs/axe-core) accessibility violations** (WCAG 2.0 A/AA, WCAG 2.1 AA and best practices) and a **horizontal-overflow** flag.
 
 Use it to review a page before release, to collect visual evidence for a design or accessibility review, or to catch mobile layouts that scroll sideways.

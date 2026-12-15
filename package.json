@@ -1,0 +1,35 @@
+{
+  "name": "web-capture",
+  "version": "1.0.0",
+  "description": "Playwright CLI that screenshots a website or local build at phone and desktop width in light and dark mode and reports axe-core accessibility violations and horizontal overflow.",
+  "type": "module",
+  "bin": {
+    "web-capture": "web_capture.mjs"
+  },
+  "files": [
+    "web_capture.mjs"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "axe-core": "^4.14.1",
+    "playwright": "^1.66.0"
+  },
+  "keywords": [
+    "playwright",
+    "screenshot",
+    "responsive",
+    "dark-mode",
+    "accessibility",
+    "axe-core",
+    "wcag",
+    "visual-testing",
+    "cli"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/AndiF1208/web-capture.git"
+  },
+  "license": "MIT"
+}

@@ -76,16 +76,17 @@ if (root) {
 }
 
 let browser;
-try { browser = await chromium.launch(); } catch (e) { server?.close(); console.error(`cannot start Chromium (run: npx playwright install chromium): ${e.message.split("\n")[0]}`); process.exit(1); }
+try { browser = await chromium.launch({ chromiumSandbox: true }); } catch (e) { server?.close(); console.error(`cannot start Chromium with its sandbox (run: npx playwright install chromium; for sandbox errors see README): ${e.message.split("\n")[0]}`); process.exit(1); }
 const results = [];
 for (const [i, p] of paths.entries()) {
   const slug = (p.replace(/\W+/g, "_").replace(/^_+|_+$/g, "") || "root").slice(0, 60);
   for (const [vw, vh] of VIEWPORTS) for (const scheme of SCHEMES) {
     const url = base + (p.startsWith("/") ? p : `/${p}`);
     const r = { path: p, url, viewport: `${vw}x${vh}`, scheme };
-    let page;
+    let page, timer;
     try {
       page = await browser.newPage({ viewport: { width: vw, height: vh }, colorScheme: scheme });
+      timer = setTimeout(() => page.close().catch(() => {}), 120_000);
       await page.addInitScript({ path: axePath });
       const resp = await page.goto(url, { waitUntil: "load" });
       await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => {});
@@ -95,19 +96,20 @@ for (const [i, p] of paths.entries()) {
       await page.screenshot({ path: path.join(out, shot), fullPage: true });
       r.screenshot = shot;
       r.horizontal_overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
-      const axe = await page.evaluate(() => window.axe.run({ runOnly: ["wcag2a", "wcag2aa", "wcag21aa", "best-practice"] }));
-      r.axe_violations = axe.violations.map((v) => ({ id: v.id, impact: v.impact, nodes: v.nodes.length, targets: v.nodes.slice(0, 5).map((n) => n.target) }));
+      // The page can replace window.axe: reduce the result to plain JSON here, so bad values fail only this capture.
+      const axe = JSON.parse(JSON.stringify(await page.evaluate(() => window.axe.run({ runOnly: ["wcag2a", "wcag2aa", "wcag21aa", "best-practice"] }))));
+      r.axe_violations = axe.violations.map((v) => ({ id: String(v.id), impact: v.impact, nodes: v.nodes.length, targets: v.nodes.slice(0, 5).map((n) => n.target) }));
     } catch (e) {
       r.error = e.message.split("\n")[0];
-    } finally { await page?.close().catch(() => {}); }
+    } finally { clearTimeout(timer); await page?.close().catch(() => {}); }
     results.push(r);
   }
 }
 await browser.close().catch(() => {});
 server?.close();
 
-for (const r of results) console.log(r.path, r.viewport, r.scheme, r.error ? `ERROR ${r.error}` : r.status,
-  r.error ? "" : `axe ${r.axe_violations.map((v) => `${v.id}:${v.nodes}`).join(",") || "-"}${r.horizontal_overflow ? " OVERFLOW" : ""}`);
+for (const r of results) console.log([r.path, r.viewport, r.scheme, r.error ? `ERROR ${r.error}` : `${r.status}`,
+  r.error ? "" : `axe ${r.axe_violations.map((v) => `${v.id}:${v.nodes}`).join(",") || "-"}${r.horizontal_overflow ? " OVERFLOW" : ""}`].join(" ").replace(/\p{Cc}/gu, ""));
 process.exitCode = results.some((r) => r.error) ? 1 : 0;
 try {
   fs.writeFileSync(path.join(out, "web_capture.json"), JSON.stringify({ base, axe: require("axe-core/package.json").version, results }, null, 1));

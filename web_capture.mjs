@@ -84,9 +84,9 @@ for (const [i, p] of paths.entries()) {
     const url = base + (p.startsWith("/") ? p : `/${p}`);
     const r = { path: p, url, viewport: `${vw}x${vh}`, scheme };
     const opening = browser.newPage({ viewport: { width: vw, height: vh }, colorScheme: scheme });
-    const timer = setTimeout(() => { r.error = "capture exceeded 120 seconds"; opening.then((page) => page.close()).catch(() => {}); }, 120_000);
+    let page, timer;
     try {
-      const page = await opening;
+      page = await Promise.race([opening, new Promise((_, reject) => { timer = setTimeout(() => { r.error = "capture exceeded 120 seconds"; reject(new Error(r.error)); opening.then((page) => page.close()).catch(() => {}); }, 120_000); })]);
       await page.addInitScript({ path: axePath });
       const resp = await page.goto(url, { waitUntil: "load" });
       await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => {});
@@ -101,7 +101,7 @@ for (const [i, p] of paths.entries()) {
       r.axe_violations = JSON.parse(JSON.stringify(violations.map((v) => ({ id: String(v.id), impact: v.impact, nodes: v.nodes.length, targets: v.nodes.slice(0, 5).map((n) => n.target) }))));
     } catch (e) {
       r.error ??= e.message.split("\n")[0];
-    } finally { clearTimeout(timer); await opening.then((page) => page.close()).catch(() => {}); }
+    } finally { clearTimeout(timer); await page?.close().catch(() => {}); }
     results.push(r);
   }
 }

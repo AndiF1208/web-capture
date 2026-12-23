@@ -1,6 +1,6 @@
 # Contributing
 
-Run the check from the repository root with Node.js 20 or later installed.
+Run the check from the repository root with Node.js 22 or later installed.
 
 ```sh
 node --check web_capture.mjs

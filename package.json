@@ -10,7 +10,7 @@
     "web_capture.mjs"
   ],
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "dependencies": {
     "axe-core": "^4.14.1",

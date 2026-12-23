@@ -102,7 +102,8 @@ for (const [i, p] of paths.entries()) {
       r.screenshot = shot;
       r.horizontal_overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
       const { violations } = await page.evaluate(() => window.axe.run({ runOnly: ["wcag2a", "wcag2aa", "wcag21aa", "best-practice"] }));
-      r.axe_violations = JSON.parse(JSON.stringify([...violations].map((v) => ({ id: String(v.id), impact: v.impact, nodes: v.nodes.length, targets: v.nodes.slice(0, 5).map((n) => n.target) }))));
+      if (!Array.isArray(violations)) throw new Error("malformed accessibility result");
+      r.axe_violations = JSON.parse(JSON.stringify(violations.map((v) => ({ id: String(v.id), impact: v.impact, nodes: v.nodes.length, targets: v.nodes.slice(0, 5).map((n) => n.target) }))));
       if (expired()) throw timeout;
     } catch (e) {
       r.error = (expired() ? timeout : e).message.split("\n")[0];

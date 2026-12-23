@@ -8,7 +8,7 @@
 git clone https://github.com/AndiF1208/web-capture.git && cd web-capture && npm install && npx playwright install chromium
 ```
 
-Each path is captured as full-page screenshots at **phone width (390×844)** and **desktop width (1280×800)**. A JSON report lists the HTTP status, the page title, **[axe-core](https://github.com/dequelabs/axe-core) accessibility violations** (WCAG 2.0 A/AA, WCAG 2.1 AA and best practices) and a **horizontal-overflow** flag for every capture.
+Each path is captured as full-page screenshots at **phone width (390×844)** and **desktop width (1280×800)**. A JSON report lists the available results for each capture, including the HTTP status, the page title, **[axe-core](https://github.com/dequelabs/axe-core) accessibility violations** (WCAG 2.0 A/AA, WCAG 2.1 AA and best practices) and a **horizontal-overflow** flag.
 
 Use it to review a page before release, to collect visual evidence for a design or accessibility review, or to catch mobile layouts that scroll sideways.
 
@@ -104,7 +104,7 @@ The console prints one summary line per capture, with control characters removed
 Run `node web_capture.mjs https://your-site.example / --out shots`. web-capture renders every path at 390 px and 1280 px width, once with `prefers-color-scheme: light` and once with `dark`, and saves full-page PNGs. Playwright emulates the color scheme, so no browser flag is needed.
 
 ### How do I capture the full page height, not only the first screen?
-Every screenshot covers the full page height. There is no option for it.
+Each screenshot covers the height of the document. For an inner scroll container, it shows only the visible portion of the content.
 
 ### What if my site uses a `.dark` class instead of the media query?
 web-capture only emulates `prefers-color-scheme`. The dark captures show your dark theme if the site sets the class from that preference. If only a toggle or a stored setting adds the class, they show the default theme.
@@ -124,8 +124,8 @@ After the page loads, web-capture checks whether `document.documentElement.scrol
 ### Can I use it in CI?
 Yes, if the runner can start Chromium with its sandbox on: run it as a non-root user and see [Chromium sandbox on Linux](#chromium-sandbox-on-linux) for Ubuntu and Docker. GitHub-hosted runners have not been tested. Install Chromium with `npx playwright install --with-deps chromium`, run web-capture with a fresh `--out` folder, and keep that folder as a build artifact. To fail the build on accessibility violations, read `web_capture.json` in a later step.
 
-### How do I wait for fonts, lazy images and network activity?
-web-capture waits for the `load` event, then for up to 5 seconds of network quiet, so content that loads client-side is usually included. Pages with constant network activity after the `load` event (polling, streaming) are still captured. A page whose `load` event does not come within 30 seconds is recorded as an error, and so is a capture that takes longer than 120 seconds in total. web-capture does not scroll, so images that load only on scrolling can be missing.
+### How do I wait for lazy images and network activity?
+web-capture waits for the `load` event, then for up to 5 seconds of network quiet, so content that loads client-side is usually included. Pages with constant network activity after the `load` event (polling, streaming) are still captured. A page whose `load` event does not come within 30 seconds is recorded as an error. Each capture has a 120-second limit from opening the page through the last check. Closing the page afterward is outside the limit. If the limit is reached, the capture fails with `capture exceeded 120 seconds`. The report omits the title if it could not be read. web-capture does not scroll, so images that load only on scrolling can be missing.
 
 ### Why do single-page app routes return 404 from a static `dist` folder?
 A client-side route has no file in the folder, and web-capture has no fallback to `index.html`. When serving a local folder, use paths that exist as files or folders with an `index.html`. To capture client-side routes, pass the URL of a server that handles them.

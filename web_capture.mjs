@@ -83,20 +83,15 @@ for (const [i, p] of paths.entries()) {
   for (const [vw, vh] of VIEWPORTS) for (const scheme of SCHEMES) {
     const url = base + (p.startsWith("/") ? p : `/${p}`);
     const r = { path: p, url, viewport: `${vw}x${vh}`, scheme };
-    let page, deadline = performance.now() + 120_000;
-    const timer = setTimeout(() => { deadline = 0; page?.close().catch(() => {}); }, 120_000);
-    const expired = () => performance.now() >= deadline;
-    const timeout = new Error("capture exceeded 120 seconds");
+    const opening = browser.newPage({ viewport: { width: vw, height: vh }, colorScheme: scheme });
+    const timer = setTimeout(() => { r.error = "capture exceeded 120 seconds"; opening.then((page) => page.close()).catch(() => {}); }, 120_000);
     try {
-      page = await browser.newPage({ viewport: { width: vw, height: vh }, colorScheme: scheme });
-      if (expired()) throw timeout;
+      const page = await opening;
       await page.addInitScript({ path: axePath });
       const resp = await page.goto(url, { waitUntil: "load" });
       await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => {});
       r.status = resp?.status() ?? null;
-      const title = await page.title();
-      if (expired()) throw timeout;
-      r.title = title;
+      r.title = await page.title().then((t) => (r.error ? undefined : t));
       const shot = `${String(i + 1).padStart(2, "0")}_${slug}_${vw}_${scheme}.png`;
       await page.screenshot({ path: path.join(out, shot), fullPage: true });
       r.screenshot = shot;
@@ -104,10 +99,9 @@ for (const [i, p] of paths.entries()) {
       const { violations } = await page.evaluate(() => window.axe.run({ runOnly: ["wcag2a", "wcag2aa", "wcag21aa", "best-practice"] }));
       if (!Array.isArray(violations)) throw new Error("malformed accessibility result");
       r.axe_violations = JSON.parse(JSON.stringify(violations.map((v) => ({ id: String(v.id), impact: v.impact, nodes: v.nodes.length, targets: v.nodes.slice(0, 5).map((n) => n.target) }))));
-      if (expired()) throw timeout;
     } catch (e) {
-      r.error = (expired() ? timeout : e).message.split("\n")[0];
-    } finally { clearTimeout(timer); await page?.close().catch(() => {}); }
+      r.error ??= e.message.split("\n")[0];
+    } finally { clearTimeout(timer); await opening.then((page) => page.close()).catch(() => {}); }
     results.push(r);
   }
 }
